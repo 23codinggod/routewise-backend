@@ -3,17 +3,11 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
+import { createToken } from '../src/tokens.js';
 
 let app;
-let ama;
-let kofi;
-
-async function register(email, fullName) {
-  const res = await request(app)
-    .post('/api/auth/register')
-    .send({ email, password: 'long-enough', fullName, homeArea: 'Madina', workArea: 'Legon' });
-  return { ...res.body.user, token: res.body.token };
-}
+const ama = { id: 1, token: createToken(1) };
+const kofi = { id: 2, token: createToken(2) };
 
 function as(user, method, path) {
   return request(app)[method](path).set('Authorization', `Bearer ${user.token}`);
@@ -33,9 +27,15 @@ async function addRoute({ mode = 'trotro', status = 'approved', contributedBy = 
 
 beforeEach(async () => {
   app = createApp();
-  await pool.query('TRUNCATE users, areas RESTART IDENTITY CASCADE');
-  ama = await register('ama@example.com', 'Ama Mensah');
-  kofi = await register('kofi@example.com', 'Kofi Owusu');
+  // One query, because registering two users through the API before every test is slow.
+  await pool.query(`
+    TRUNCATE users, areas RESTART IDENTITY CASCADE;
+    INSERT INTO areas (name) VALUES ('Madina'), ('Legon');
+    INSERT INTO users (email, password_hash) VALUES
+      ('ama@example.com', 'not used here'), ('kofi@example.com', 'not used here');
+    INSERT INTO profiles (user_id, full_name, home_area_id, work_area_id) VALUES
+      (1, 'Ama Mensah', 1, 2), (2, 'Kofi Owusu', 1, 2);
+  `);
 });
 
 afterAll(() => pool.end());
