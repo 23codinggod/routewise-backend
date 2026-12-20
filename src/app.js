@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { createGeneralLimiter } from './middleware/rateLimits.js';
+import { createAuthRouter } from './routes/auth.js';
+import { meRouter } from './routes/me.js';
 
 const LOCALHOST_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
@@ -23,6 +25,9 @@ export function createApp() {
 
   app.use(createGeneralLimiter());
   app.use(express.json({ limit: '20kb' }));
+
+  app.use('/api/auth', createAuthRouter());
+  app.use('/api/me', meRouter);
 
   app.use(notFound);
   app.use(errorHandler);
