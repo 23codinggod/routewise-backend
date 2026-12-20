@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { areaName } from './common.js';
+import { areaName, fullName } from './common.js';
 
 const email = z
   .string({ error: 'Enter your email address.' })
@@ -15,11 +15,7 @@ export const registerSchema = z.object({
     .min(8, { error: 'Use at least 8 characters.' })
     // bcrypt silently ignores everything after 72 bytes.
     .refine((password) => Buffer.byteLength(password) <= 72, { error: 'That password is too long.' }),
-  fullName: z
-    .string({ error: 'Enter your name.' })
-    .trim()
-    .min(1, { error: 'Enter your name.' })
-    .max(100, { error: 'Names can be at most 100 characters.' }),
+  fullName,
   homeArea: areaName.optional(),
   workArea: areaName.optional(),
 });

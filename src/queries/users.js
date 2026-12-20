@@ -42,6 +42,32 @@ export async function getUserById(userId) {
   return rows[0];
 }
 
+export async function updateProfile(userId, { fullName, homeArea, workArea }) {
+  await withTransaction(async (client) => {
+    const assignments = ['updated_at = now()'];
+    const values = [userId];
+
+    function setColumn(column, value) {
+      values.push(value);
+      assignments.push(`${column} = $${values.length}`);
+    }
+
+    // undefined means the field was not sent; null means the user wants it cleared.
+    if (fullName !== undefined) setColumn('full_name', fullName);
+    if (homeArea !== undefined) {
+      setColumn('home_area_id', homeArea && (await findOrCreateArea(client, homeArea)));
+    }
+    if (workArea !== undefined) {
+      setColumn('work_area_id', workArea && (await findOrCreateArea(client, workArea)));
+    }
+
+    await client.query(
+      `UPDATE profiles SET ${assignments.join(', ')} WHERE user_id = $1`,
+      values,
+    );
+  });
+}
+
 // The hourly condition avoids a database write on every single request.
 export async function recordActivity(userId) {
   await pool.query(

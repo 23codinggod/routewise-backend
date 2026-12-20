@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+export const fullName = z
+  .string({ error: 'Enter your name.' })
+  .trim()
+  .min(1, { error: 'Enter your name.' })
+  .max(100, { error: 'Names can be at most 100 characters.' });
+
 export const areaName = z
   .string({ error: 'Enter a place name.' })
   .transform((name) => name.trim().replace(/\s+/g, ' '))
