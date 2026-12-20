@@ -17,6 +17,9 @@ const ADMIN_ENDPOINTS = [
   ['get', '/api/admin/routes'],
   ['patch', '/api/admin/routes/1'],
   ['delete', '/api/admin/routes/1'],
+  ['get', '/api/admin/reports'],
+  ['put', '/api/admin/reports/1/flag'],
+  ['delete', '/api/admin/reports/1/flag'],
 ];
 
 let app;
@@ -184,5 +187,79 @@ describe('DELETE /api/admin/routes/:id', () => {
 
   it('returns 404 for a route that is already gone', async () => {
     expect((await asAdmin('delete', '/routes/9999')).status).toBe(404);
+  });
+});
+
+describe('report flags', () => {
+  let reportId;
+
+  beforeEach(async () => {
+    reportId = await addReport(await addRoute());
+  });
+
+  function flag(reason, id = reportId) {
+    return asAdmin('put', `/reports/${id}/flag`).send({ reason });
+  }
+
+  async function getPublicReportIds() {
+    const res = await request(app).get('/api/reports');
+    return res.body.reports.map((report) => report.id);
+  }
+
+  it('hides a flagged report from the public, and shows it again once unflagged', async () => {
+    expect(await getPublicReportIds()).toEqual([reportId]);
+    await flag('Road was clear');
+    expect(await getPublicReportIds()).toEqual([]);
+
+    expect((await asAdmin('delete', `/reports/${reportId}/flag`)).status).toBe(204);
+    expect((await asAdmin('delete', `/reports/${reportId}/flag`)).status).toBe(204);
+    expect(await getPublicReportIds()).toEqual([reportId]);
+  });
+
+  it('returns the full name of the reporter and who flagged it', async () => {
+    const res = await flag('Road was clear');
+    expect(res.status).toBe(200);
+    expect(res.body.report).toMatchObject({
+      id: reportId,
+      reporterName: 'Ama Mensah',
+      flag: {
+        reason: 'Road was clear',
+        flaggedBy: 'Abena Admin',
+        flaggedAt: expect.any(String),
+      },
+    });
+  });
+
+  it('replaces the reason when a report is flagged again', async () => {
+    await flag('Road was clear');
+    const res = await flag('Wrong route');
+    expect(res.body.report.flag.reason).toBe('Wrong route');
+    expect(await countRows('report_flags')).toBe(1);
+  });
+
+  it('refuses a blank reason, a missing reason and an unknown report', async () => {
+    expect((await flag('  ')).status).toBe(400);
+    expect((await flag(undefined)).status).toBe(400);
+    expect((await flag('Road was clear', 9999)).status).toBe(404);
+  });
+
+  it('lists reports with their flags, and filters by flagged', async () => {
+    const routeId = await addRoute({ mode: 'bus' });
+    const unflaggedId = await addReport(routeId, { minutesAgo: 10 });
+    await flag('Road was clear');
+
+    const all = await asAdmin('get', '/reports');
+    expect(all.body).toMatchObject({ total: 2, page: 1, limit: 20 });
+    expect(all.body.reports.map((report) => report.id)).toEqual([reportId, unflaggedId]);
+    expect(all.body.reports[1].flag).toBeNull();
+
+    const flagged = await asAdmin('get', '/reports?flagged=true');
+    expect(flagged.body.reports.map((report) => report.id)).toEqual([reportId]);
+    const unflagged = await asAdmin('get', '/reports?flagged=false');
+    expect(unflagged.body.reports.map((report) => report.id)).toEqual([unflaggedId]);
+  });
+
+  it('refuses a flagged filter that is not true or false', async () => {
+    expect((await asAdmin('get', '/reports?flagged=maybe')).status).toBe(400);
   });
 });
