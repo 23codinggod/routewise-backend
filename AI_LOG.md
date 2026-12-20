@@ -34,3 +34,16 @@ A running record of what AI tools did in this repository.
 
 **What the student decided**
 - Chose the scope of the session, and reviewed and approved the plan before any code was written.
+
+## Session 3: the remaining endpoints (December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**What Claude did**
+- Planned and wrote the last 18 endpoints of the API design: contributing routes, delay reports, the safety guide, bookmarks, and everything under `/api/admin`, with tests for each.
+- Tested that every admin endpoint refuses visitors who are not logged in (401) and commuters (403).
+- Suggested showing only the first name of a reporter in public, because a full name next to a route and time would show where someone travels.
+- Cleanup pass: moved the repeated test setup into `tests/helpers.js` and simplified one category check.
+
+**What the student decided**
+- Chose the scope of the session, and reviewed and approved the plan, including the first-name rule and how each statistic is counted.

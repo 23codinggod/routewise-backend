@@ -20,32 +20,32 @@ Render's free tier sleeps after 15 minutes without visitors, so the first reques
 
 ## Feature checklist
 
-Ticked items work in the API. Items still to be built are left unticked.
+Ticked items work in the API. The pages that use them are still to be built.
 
 **1. Commuter accounts and saved routes**
 - [x] User registration and login
-- [x] Profile with a home/work or campus area (API done; profile page to come)
+- [x] Profile with a home/work or campus area
 - [x] Save favourite routes
 - [x] Edit profile details
 
 **2. Route and fare directory**
 - [x] Browse route entries
-- [ ] Contribute route entries
+- [x] Contribute route entries
 - [x] Search and filter by origin, destination, transit mode or fare range
 
 **3. Live delay reports and commuter education**
-- [ ] Log traffic, queue and delay updates on a route
-- [ ] View recent status updates
-- [ ] Safety and etiquette guide (entries are in the database; endpoints to come)
-- [ ] Filter the guide
-- [ ] Bookmark guide entries
+- [x] Log traffic, queue and delay updates on a route
+- [x] View recent status updates
+- [x] Safety and etiquette guide
+- [x] Filter the guide
+- [x] Bookmark guide entries
 
 **4. Admin route verification and analytics**
-- [ ] Admin actions restricted to an admin role (role check written and tested; admin endpoints to come)
-- [ ] Approve, edit or remove route entries
-- [ ] Flag inaccurate reports
-- [ ] Manage guide entries
-- [ ] Summary statistics
+- [x] Admin actions restricted to an admin role
+- [x] Approve, edit or remove route entries
+- [x] Flag inaccurate reports
+- [x] Manage guide entries
+- [x] Summary statistics
 
 ## Run it locally
 
@@ -88,11 +88,31 @@ The API runs at `http://localhost:3000`. Check it at `http://localhost:3000/api/
 | PUT `/api/me/saved-routes/:routeId` | Logged in | Saves an approved route |
 | DELETE `/api/me/saved-routes/:routeId` | Logged in | Removes a saved route |
 | GET `/api/me/routes` | Logged in | Lists the user's own contributed routes, including pending ones |
+| GET `/api/me/bookmarks` | Logged in | Lists bookmarked guide entries, last bookmarked first |
+| PUT `/api/me/bookmarks/:entryId` | Logged in | Bookmarks a guide entry |
+| DELETE `/api/me/bookmarks/:entryId` | Logged in | Removes a bookmark |
 | GET `/api/areas` | Anyone | Lists places, with map coordinates where known |
 | GET `/api/routes` | Anyone | Lists approved routes. Filters: `origin`, `destination`, `mode`, `minFare`, `maxFare`, `page`, `limit` |
 | GET `/api/routes/:id` | Anyone | Returns one approved route |
+| POST `/api/routes` | Logged in | Contributes a route, which waits for an admin to approve it. Needs `origin`, `destination`, `mode`, `fareGhs`, `travelMinutes` and `peakNote` |
+| POST `/api/routes/:id/reports` | Logged in | Logs an update. Needs `type` (`traffic`, `queue`, `delay` or `clear`) and `delayMinutes`; `note` is optional |
+| GET `/api/reports` | Anyone | Lists the latest updates, without flagged ones. Filters: `routeId`, `limit` |
+| GET `/api/guide/categories` | Anyone | Lists guide categories |
+| GET `/api/guide/entries` | Anyone | Lists guide entries. Filters: `category` (its slug), `search` |
+| GET `/api/admin/routes` | Admin | Lists routes in every status. Filters: `status`, `page`, `limit` |
+| PATCH `/api/admin/routes/:id` | Admin | Edits a route, or sets its `status` to `approved` or `rejected` |
+| DELETE `/api/admin/routes/:id` | Admin | Deletes a route with its reports and saves |
+| GET `/api/admin/reports` | Admin | Lists reports with their flags. Filters: `flagged`, `page`, `limit` |
+| PUT `/api/admin/reports/:id/flag` | Admin | Flags a report as inaccurate and hides it from the public. Needs `reason` |
+| DELETE `/api/admin/reports/:id/flag` | Admin | Removes a flag |
+| POST `/api/admin/guide/entries` | Admin | Creates a guide entry. Needs `title`, `body` and `categorySlug` |
+| PATCH `/api/admin/guide/entries/:id` | Admin | Edits a guide entry |
+| DELETE `/api/admin/guide/entries/:id` | Admin | Deletes a guide entry |
+| GET `/api/admin/stats` | Admin | Returns `totalRoutes`, `pendingRoutes`, `delayUpdates`, `activeCommuters` and `reportsByHour` |
 
-Logged-in requests send the header `Authorization: Bearer <token>`.
+Logged-in and admin requests send the header `Authorization: Bearer <token>`. Without a valid token the answer is 401, and a commuter who calls an admin endpoint gets 403.
+
+In the statistics, an active commuter is one who used the site while logged in during the last 30 days. `delayUpdates` counts every update logged, while `reportsByHour` leaves out flagged ones.
 
 ## Where the demo fares come from
 
@@ -114,6 +134,7 @@ Travel times, peak-hour notes, map coordinates and the sample delay reports are 
 | Claude Code (Claude Opus 5.5) | Planned the database schema, API and deployment | Reviewed and approved the plan. Changed the Node version setting from a fixed version in `render.yaml` to `engines` in `package.json` |
 | Claude Code (Claude Opus 5.5) | Wrote the backend skeleton, migration, seed data and tests | _Student to fill in_ |
 | Claude Code (Claude Opus 5.5) | Wrote profile editing, saved routes, the contributor's own route list and their tests | _Student to fill in_ |
+| Claude Code (Claude Opus 5.5) | Wrote route contributions, delay reports, the guide and bookmark endpoints, all admin endpoints and their tests | _Student to fill in_ |
 
 The session-by-session record is in [AI_LOG.md](AI_LOG.md).
 
