@@ -142,8 +142,6 @@ Each run deletes all reports logged by the demo commuter account and adds the te
 | Claude Code (Claude Opus 5.5) | Wrote profile editing, saved routes, the contributor's own route list and their tests | _Student to fill in_ |
 | Claude Code (Claude Opus 5.5) | Wrote route contributions, delay reports, the guide and bookmark endpoints, all admin endpoints and their tests | _Student to fill in_ |
 
-The session-by-session record is in [AI_LOG.md](AI_LOG.md).
-
 ### Personal reflection
 
 > **TODO (student):** write 2 to 3 sentences, in your own words, about a bug or design choice you resolved yourself.
