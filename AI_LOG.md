@@ -1,0 +1,22 @@
+# AI log
+
+A running record of what AI tools did in this repository.
+
+## Session 1: foundation and backend skeleton (December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**What Claude did**
+- Designed the PostgreSQL schema, the REST API and the folder structure as a plan for approval.
+- Looked up published Accra fares, and estimated the fares, times and notes it could not find. The README lists which is which.
+- Wrote the Express app, security middleware, migration runner, authentication, area and route endpoints, seed script and tests.
+- Wrote `render.yaml`, the README and this log.
+- Removed the unused `@neon/config` and `@neon/env` packages.
+
+**What the student decided**
+- Set the project rules in advance: Express with `pg` and hand-written SQL, JWT in the `Authorization` header, Neon, Render and GitHub Pages.
+- Approved the plan with one change: use `"engines": { "node": "24.x" }` and not a fixed `NODE_VERSION`.
+
+**Still to be checked by the student**
+- The estimated and press-reported fares, against what commuters pay.
+- The travel times, peak-hour notes and map coordinates.
