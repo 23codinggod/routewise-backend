@@ -9,3 +9,9 @@ export const areaName = z
       .min(2, { error: 'Place names need at least 2 characters.' })
       .max(80, { error: 'Place names can be at most 80 characters.' }),
   );
+
+const MAX_POSTGRES_INTEGER = 2_147_483_647;
+
+export const idParams = z.object({
+  id: z.coerce.number().int().min(1).max(MAX_POSTGRES_INTEGER),
+});

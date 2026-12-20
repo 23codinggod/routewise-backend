@@ -1,0 +1,67 @@
+import { pool } from '../db.js';
+
+// Postgres returns NUMERIC as text to protect precision; float8 gives the client plain numbers.
+const ROUTE_COLUMNS = `
+  r.id, r.mode, r.status,
+  r.fare_ghs::float8 AS "fareGhs",
+  r.travel_minutes AS "travelMinutes",
+  r.peak_note AS "peakNote",
+  r.created_at AS "createdAt",
+  json_build_object('id', o.id, 'name', o.name,
+    'latitude', o.latitude::float8, 'longitude', o.longitude::float8) AS origin,
+  json_build_object('id', d.id, 'name', d.name,
+    'latitude', d.latitude::float8, 'longitude', d.longitude::float8) AS destination
+`;
+
+const ROUTE_TABLES = `
+  routes r
+  JOIN areas o ON o.id = r.origin_area_id
+  JOIN areas d ON d.id = r.destination_area_id
+`;
+
+function containsPattern(text) {
+  // % and _ are wildcards in ILIKE, so a search for them has to be escaped.
+  return `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+}
+
+function buildSearchConditions({ origin, destination, mode, minFare, maxFare }) {
+  const conditions = ["r.status = 'approved'"];
+  const values = [];
+
+  function addCondition(expression, value) {
+    values.push(value);
+    conditions.push(`${expression} $${values.length}`);
+  }
+
+  if (origin) addCondition('o.name ILIKE', containsPattern(origin));
+  if (destination) addCondition('d.name ILIKE', containsPattern(destination));
+  if (mode) addCondition('r.mode =', mode);
+  if (minFare !== undefined) addCondition('r.fare_ghs >=', minFare);
+  if (maxFare !== undefined) addCondition('r.fare_ghs <=', maxFare);
+
+  return { where: conditions.join(' AND '), values };
+}
+
+export async function searchApprovedRoutes({ page, limit, ...filters }) {
+  const { where, values } = buildSearchConditions(filters);
+
+  const [count, results] = await Promise.all([
+    pool.query(`SELECT count(*)::int AS total FROM ${ROUTE_TABLES} WHERE ${where}`, values),
+    pool.query(
+      `SELECT ${ROUTE_COLUMNS} FROM ${ROUTE_TABLES} WHERE ${where}
+       ORDER BY o.name, d.name, r.mode
+       LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      [...values, limit, (page - 1) * limit],
+    ),
+  ]);
+
+  return { routes: results.rows, total: count.rows[0].total };
+}
+
+export async function getApprovedRoute(routeId) {
+  const { rows } = await pool.query(
+    `SELECT ${ROUTE_COLUMNS} FROM ${ROUTE_TABLES} WHERE r.id = $1 AND r.status = 'approved'`,
+    [routeId],
+  );
+  return rows[0];
+}

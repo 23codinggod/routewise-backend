@@ -4,8 +4,10 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { createGeneralLimiter } from './middleware/rateLimits.js';
+import { areasRouter } from './routes/areas.js';
 import { createAuthRouter } from './routes/auth.js';
 import { meRouter } from './routes/me.js';
+import { transitRoutesRouter } from './routes/transitRoutes.js';
 
 const LOCALHOST_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
@@ -28,6 +30,8 @@ export function createApp() {
 
   app.use('/api/auth', createAuthRouter());
   app.use('/api/me', meRouter);
+  app.use('/api/areas', areasRouter);
+  app.use('/api/routes', transitRoutesRouter);
 
   app.use(notFound);
   app.use(errorHandler);
