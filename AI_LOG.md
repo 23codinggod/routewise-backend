@@ -12,10 +12,12 @@ A running record of what AI tools did in this repository.
 - Wrote the Express app, security middleware, migration runner, authentication, area and route endpoints, seed script and tests.
 - Wrote `render.yaml`, the README and this log.
 - Removed the unused `@neon/config` and `@neon/env` packages.
+- Checked the live API. Found that the rate limiter was counting Render's internal proxies and not visitors, because the code trusted one proxy when there are three. Fixed it and added tests.
 
 **What the student decided**
 - Set the project rules in advance: Express with `pg` and hand-written SQL, JWT in the `Authorization` header, Neon, Render and GitHub Pages.
 - Approved the plan with one change: use `"engines": { "node": "24.x" }` and not a fixed `NODE_VERSION`.
+- Created the Render Blueprint and deployed the service.
 
 **Still to be checked by the student**
 - The estimated and press-reported fares, against what commuters pay.

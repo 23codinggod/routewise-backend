@@ -8,7 +8,7 @@ This repository holds the REST API, built with Node.js, Express and PostgreSQL. 
 
 ## Deployment links
 
-- Backend (Render): not deployed yet
+- Backend (Render): https://routewise-backend-esdi.onrender.com (check: [/api/health](https://routewise-backend-esdi.onrender.com/api/health))
 - Frontend (GitHub Pages): not deployed yet
 
 Render's free tier sleeps after 15 minutes without visitors, so the first request can take about a minute.
