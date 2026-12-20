@@ -17,7 +17,9 @@ export const guideEntrySchema = z.object({
     .trim()
     .min(1, { error: 'Write the advice.' })
     .max(5000, { error: 'Advice can be at most 5000 characters.' }),
-  categorySlug: z.string({ error: 'Choose a category.' }),
+  categorySlug: z
+    .string({ error: 'Choose a category.' })
+    .min(1, { error: 'Choose a category.' }),
 });
 
 export const guideEntryUpdateSchema = guideEntrySchema

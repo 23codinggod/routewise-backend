@@ -104,8 +104,7 @@ adminRouter.patch(
   validate({ params: idParams, body: guideEntryUpdateSchema }),
   async (req, res) => {
     const { title, body, categorySlug } = req.valid.body;
-    const categoryId =
-      categorySlug === undefined ? undefined : await findCategoryId(categorySlug);
+    const categoryId = categorySlug && (await findCategoryId(categorySlug));
 
     let entry;
     try {
