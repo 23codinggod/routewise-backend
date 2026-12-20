@@ -3,6 +3,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
 import { validate } from '../middleware/validate.js';
 import { getSavedRoutes, saveRoute, unsaveRoute } from '../queries/savedRoutes.js';
+import { getRoutesContributedBy } from '../queries/transitRoutes.js';
 import { getUserById, updateProfile } from '../queries/users.js';
 import { routeIdParams } from '../schemas/common.js';
 import { profileUpdateSchema } from '../schemas/profile.js';
@@ -33,4 +34,8 @@ meRouter.put('/saved-routes/:routeId', validate({ params: routeIdParams }), asyn
 meRouter.delete('/saved-routes/:routeId', validate({ params: routeIdParams }), async (req, res) => {
   await unsaveRoute(req.user.id, req.valid.params.routeId);
   res.status(204).end();
+});
+
+meRouter.get('/routes', async (req, res) => {
+  res.json({ routes: await getRoutesContributedBy(req.user.id) });
 });

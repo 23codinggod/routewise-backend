@@ -45,6 +45,7 @@ describe.each([
   ['get', '/api/me/saved-routes'],
   ['put', '/api/me/saved-routes/1'],
   ['delete', '/api/me/saved-routes/1'],
+  ['get', '/api/me/routes'],
 ])('%s %s without a valid login', (method, path) => {
   it('refuses a request with no token', async () => {
     expect((await request(app)[method](path)).status).toBe(401);
@@ -186,5 +187,23 @@ describe('saved routes', () => {
     await save(ama, routeId);
     await pool.query("UPDATE routes SET status = 'rejected' WHERE id = $1", [routeId]);
     expect(await getSavedIds(ama)).toEqual([]);
+  });
+});
+
+describe('GET /api/me/routes', () => {
+  it('lists own entries in every status, newest first', async () => {
+    for (const status of ['approved', 'rejected', 'pending']) {
+      await addRoute({ status, contributedBy: ama.id });
+    }
+    const res = await as(ama, 'get', '/api/me/routes');
+    expect(res.status).toBe(200);
+    expect(res.body.routes.map((route) => route.status)).toEqual(['pending', 'rejected', 'approved']);
+  });
+
+  it('leaves out entries from other people', async () => {
+    await addRoute({ contributedBy: kofi.id });
+    await addRoute({ mode: 'bus' });
+    const res = await as(ama, 'get', '/api/me/routes');
+    expect(res.body).toEqual({ routes: [] });
   });
 });

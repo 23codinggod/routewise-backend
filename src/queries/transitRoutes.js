@@ -65,3 +65,14 @@ export async function getApprovedRoute(routeId) {
   );
   return rows[0];
 }
+
+// Every status, so contributors can see which entries are still waiting for review.
+export async function getRoutesContributedBy(userId) {
+  const { rows } = await pool.query(
+    `SELECT ${ROUTE_COLUMNS} FROM ${ROUTE_TABLES}
+     WHERE r.contributed_by = $1
+     ORDER BY r.created_at DESC`,
+    [userId],
+  );
+  return rows;
+}
