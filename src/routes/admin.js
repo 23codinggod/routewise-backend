@@ -1,10 +1,18 @@
 import { Router } from 'express';
+import { UNIQUE_VIOLATION } from '../db.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
 import { validate } from '../middleware/validate.js';
+import {
+  createGuideEntry,
+  deleteGuideEntry,
+  getCategoryId,
+  updateGuideEntry,
+} from '../queries/guide.js';
 import { flagReport, getReportsForReview, unflagReport } from '../queries/reports.js';
 import { deleteRoute, getRoutesForReview, updateRoute } from '../queries/transitRoutes.js';
 import { idParams } from '../schemas/common.js';
+import { guideEntrySchema, guideEntryUpdateSchema } from '../schemas/guide.js';
 import { flagSchema, reportReviewSearchSchema } from '../schemas/reports.js';
 import { routeReviewSearchSchema, routeUpdateSchema } from '../schemas/transitRoutes.js';
 import { explainRouteError } from './routeErrors.js';
@@ -59,5 +67,58 @@ adminRouter.put(
 
 adminRouter.delete('/reports/:id/flag', validate({ params: idParams }), async (req, res) => {
   await unflagReport(req.valid.params.id);
+  res.status(204).end();
+});
+
+async function findCategoryId(slug) {
+  const categoryId = await getCategoryId(slug);
+  if (!categoryId) {
+    throw new HttpError(400, 'Check the highlighted fields.', {
+      categorySlug: ['Choose a category from the list.'],
+    });
+  }
+  return categoryId;
+}
+
+function explainGuideError(error) {
+  if (error.code === UNIQUE_VIOLATION) {
+    return new HttpError(409, 'There is already a guide entry with this title.');
+  }
+  return error;
+}
+
+adminRouter.post('/guide/entries', validate({ body: guideEntrySchema }), async (req, res) => {
+  const { title, body, categorySlug } = req.valid.body;
+  const categoryId = await findCategoryId(categorySlug);
+  try {
+    const entry = await createGuideEntry(req.user.id, { title, body, categoryId });
+    res.status(201).json({ entry });
+  } catch (error) {
+    throw explainGuideError(error);
+  }
+});
+
+adminRouter.patch(
+  '/guide/entries/:id',
+  validate({ params: idParams, body: guideEntryUpdateSchema }),
+  async (req, res) => {
+    const { title, body, categorySlug } = req.valid.body;
+    const categoryId =
+      categorySlug === undefined ? undefined : await findCategoryId(categorySlug);
+
+    let entry;
+    try {
+      entry = await updateGuideEntry(req.valid.params.id, { title, body, categoryId });
+    } catch (error) {
+      throw explainGuideError(error);
+    }
+    if (!entry) throw new HttpError(404, 'We could not find that guide entry.');
+    res.json({ entry });
+  },
+);
+
+adminRouter.delete('/guide/entries/:id', validate({ params: idParams }), async (req, res) => {
+  const deleted = await deleteGuideEntry(req.valid.params.id);
+  if (!deleted) throw new HttpError(404, 'We could not find that guide entry.');
   res.status(204).end();
 });

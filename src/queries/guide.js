@@ -54,3 +54,47 @@ export async function removeBookmark(userId, entryId) {
     entryId,
   ]);
 }
+
+export async function getCategoryId(slug) {
+  const { rows } = await pool.query('SELECT id FROM guide_categories WHERE slug = $1', [slug]);
+  return rows[0]?.id;
+}
+
+async function getGuideEntry(entryId) {
+  const { rows } = await pool.query(
+    `SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_TABLES} WHERE e.id = $1`,
+    [entryId],
+  );
+  return rows[0];
+}
+
+export async function createGuideEntry(adminId, { title, body, categoryId }) {
+  const { rows } = await pool.query(
+    `INSERT INTO guide_entries (category_id, title, body, created_by)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    [categoryId, title, body, adminId],
+  );
+  return getGuideEntry(rows[0].id);
+}
+
+// Returns undefined when there is no entry with this id.
+export async function updateGuideEntry(entryId, { title, body, categoryId }) {
+  // COALESCE keeps the current value of any field that was not sent.
+  await pool.query(
+    `UPDATE guide_entries SET
+       title       = COALESCE($2, title),
+       body        = COALESCE($3, body),
+       category_id = COALESCE($4, category_id),
+       updated_at  = now()
+     WHERE id = $1`,
+    [entryId, title, body, categoryId],
+  );
+  return getGuideEntry(entryId);
+}
+
+// Returns false when there is no entry with this id.
+export async function deleteGuideEntry(entryId) {
+  const { rowCount } = await pool.query('DELETE FROM guide_entries WHERE id = $1', [entryId]);
+  return rowCount === 1;
+}

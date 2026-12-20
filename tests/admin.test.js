@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
 import {
+  addGuide,
   addReport,
   addRoute,
   admin,
@@ -20,6 +21,9 @@ const ADMIN_ENDPOINTS = [
   ['get', '/api/admin/reports'],
   ['put', '/api/admin/reports/1/flag'],
   ['delete', '/api/admin/reports/1/flag'],
+  ['post', '/api/admin/guide/entries'],
+  ['patch', '/api/admin/guide/entries/1'],
+  ['delete', '/api/admin/guide/entries/1'],
 ];
 
 let app;
@@ -261,5 +265,87 @@ describe('report flags', () => {
 
   it('refuses a flagged filter that is not true or false', async () => {
     expect((await asAdmin('get', '/reports?flagged=maybe')).status).toBe(400);
+  });
+});
+
+describe('guide entries', () => {
+  beforeEach(addGuide);
+
+  const newEntry = {
+    title: 'Let people get down first',
+    body: 'Stand to the side of the door until everyone is out.',
+    categorySlug: 'boarding-safety',
+  };
+
+  function createEntry(changes = {}) {
+    return asAdmin('post', '/guide/entries').send({ ...newEntry, ...changes });
+  }
+
+  function updateEntry(entryId, changes) {
+    return asAdmin('patch', `/guide/entries/${entryId}`).send(changes);
+  }
+
+  async function getPublicEntry(entryId) {
+    const res = await request(app).get('/api/guide/entries');
+    return res.body.entries.find((entry) => entry.id === entryId);
+  }
+
+  it('creates an entry that the public can read', async () => {
+    const res = await createEntry();
+    expect(res.status).toBe(201);
+    expect(res.body.entry).toMatchObject({
+      title: newEntry.title,
+      body: newEntry.body,
+      category: { slug: 'boarding-safety', name: 'Boarding safety' },
+    });
+    expect(await getPublicEntry(res.body.entry.id)).toEqual(res.body.entry);
+  });
+
+  it('changes one field and leaves the rest', async () => {
+    const before = await getPublicEntry(1);
+    const res = await updateEntry(1, { title: 'Carry coins and small notes' });
+    expect(res.status).toBe(200);
+    expect(res.body.entry).toMatchObject({
+      title: 'Carry coins and small notes',
+      body: before.body,
+      category: before.category,
+    });
+    expect(Date.parse(res.body.entry.updatedAt)).toBeGreaterThan(Date.parse(before.updatedAt));
+  });
+
+  it('moves an entry to another category', async () => {
+    const res = await updateEntry(1, { categorySlug: 'boarding-safety' });
+    expect(res.body.entry.category.slug).toBe('boarding-safety');
+  });
+
+  it('refuses a title that is already used', async () => {
+    expect((await createEntry({ title: 'Carry small notes' })).status).toBe(409);
+    expect((await updateEntry(2, { title: 'Carry small notes' })).status).toBe(409);
+  });
+
+  it('refuses a category that does not exist', async () => {
+    const created = await createEntry({ categorySlug: 'weather' });
+    expect(created.status).toBe(400);
+    expect(created.body.error.fields).toHaveProperty('categorySlug');
+    expect((await updateEntry(1, { categorySlug: '' })).status).toBe(400);
+  });
+
+  it('refuses missing fields, a blank title and an empty edit', async () => {
+    const missing = await asAdmin('post', '/guide/entries').send({});
+    expect(Object.keys(missing.body.error.fields).sort()).toEqual(['body', 'categorySlug', 'title']);
+    expect((await createEntry({ title: '  ' })).status).toBe(400);
+    expect((await updateEntry(1, {})).status).toBe(400);
+  });
+
+  it('deletes an entry and its bookmarks', async () => {
+    await requestAs(app, ama, 'put', '/api/me/bookmarks/1');
+    expect((await asAdmin('delete', '/guide/entries/1')).status).toBe(204);
+    expect(await getPublicEntry(1)).toBeUndefined();
+    expect(await countRows('guide_bookmarks')).toBe(0);
+  });
+
+  it('returns 404 for an entry that does not exist', async () => {
+    expect((await updateEntry(9999, { title: 'Anything' })).status).toBe(404);
+    expect((await asAdmin('delete', '/guide/entries/9999')).status).toBe(404);
   });
 });

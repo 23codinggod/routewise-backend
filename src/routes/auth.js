@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
+import { UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../middleware/errors.js';
 import { createAuthLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
@@ -9,7 +10,6 @@ import { createToken } from '../tokens.js';
 
 // Each step up doubles the hashing time, and Render's free CPU is small.
 const BCRYPT_COST = 10;
-const UNIQUE_VIOLATION = '23505';
 
 export function createAuthRouter() {
   const router = Router();

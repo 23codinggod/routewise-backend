@@ -1,6 +1,8 @@
 import pg from 'pg';
 import { config } from './config.js';
 
+export const UNIQUE_VIOLATION = '23505';
+
 export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 5 });
 
 // Neon closes idle connections when it sleeps. Without a listener that would crash the server.
