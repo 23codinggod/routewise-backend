@@ -125,7 +125,13 @@ Fares were collected in December 2026, after the 8% increase of 26 September 202
 | Mentioned in press reports, not an official list | Bus: Circle to Pokuase, Adenta to Accra Central |
 | Estimated, no published fare found | All shared taxis. Trotro: Circle to Legon, Kaneshie to Osu. Bus: Amasaman to Accra Central, Kasoa to Accra Central |
 
-Travel times, peak-hour notes, map coordinates and the sample delay reports are illustrative.
+Travel times, peak-hour notes and map coordinates are illustrative.
+
+## Demo delay reports
+
+The delay reports by "Efua" are illustrative demo data, not real traffic. The seed dates them 5 to 150 minutes before the moment it runs, and the website marks a route as delayed only while its newest report is under 3 hours old. Run `npm run seed` shortly before a demonstration, or every demo report will look old.
+
+Each run deletes all reports logged by the demo commuter account and adds the ten demo reports again. Reports from other accounts stay.
 
 ## AI accountability and attribution log
 

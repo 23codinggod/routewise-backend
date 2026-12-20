@@ -129,10 +129,19 @@ export const savedRoutes = [
   { origin: 'Circle', destination: 'Pokuase', mode: 'bus' },
 ];
 
+// Invented examples, not real traffic. Each is dated backwards from the moment the seed runs.
 export const delayReports = [
+  {
+    route: { origin: 'Dansoman', destination: 'Kaneshie', mode: 'shared_taxi' },
+    type: 'queue', delayMinutes: 15, minutesAgo: 5, note: 'About 20 people waiting for taxis.',
+  },
   {
     route: { origin: 'Circle', destination: 'Madina', mode: 'trotro' },
     type: 'traffic', delayMinutes: 25, minutesAgo: 12, note: 'Cars barely moving at Shiashie.',
+  },
+  {
+    route: { origin: '37', destination: 'Madina', mode: 'trotro' },
+    type: 'queue', delayMinutes: 0, minutesAgo: 24, note: 'Every car arrives full. I stopped counting.',
   },
   {
     route: { origin: 'Circle', destination: 'Kasoa', mode: 'trotro' },
@@ -143,19 +152,23 @@ export const delayReports = [
     type: 'clear', delayMinutes: 0, minutesAgo: 50, note: 'Road is free, taxis waiting.',
   },
   {
+    route: { origin: 'Kaneshie', destination: 'Kasoa', mode: 'trotro' },
+    type: 'traffic', delayMinutes: 45, minutesAgo: 68, note: 'Standstill from Mallam Junction.',
+  },
+  {
     route: { origin: 'Tudu', destination: 'Spintex', mode: 'trotro' },
     type: 'delay', delayMinutes: 30, minutesAgo: 95, note: 'Broken-down truck near the Coca-Cola roundabout.',
   },
   {
     route: { origin: 'Circle', destination: 'Pokuase', mode: 'bus' },
-    type: 'queue', delayMinutes: 20, minutesAgo: 180, note: null,
+    type: 'delay', delayMinutes: 20, minutesAgo: 110, note: null,
   },
   {
-    route: { origin: 'Kaneshie', destination: 'Kasoa', mode: 'trotro' },
-    type: 'traffic', delayMinutes: 45, minutesAgo: 1100, note: 'Standstill from Mallam Junction.',
+    route: { origin: 'Circle', destination: 'Kaneshie', mode: 'trotro' },
+    type: 'clear', delayMinutes: 0, minutesAgo: 130, note: null,
   },
   {
     route: { origin: 'Adenta', destination: 'Accra Central', mode: 'bus' },
-    type: 'traffic', delayMinutes: 15, minutesAgo: 1560, note: 'Slow at Madina Zongo Junction.',
+    type: 'traffic', delayMinutes: 15, minutesAgo: 150, note: 'Slow at Madina Zongo Junction.',
   },
 ];
