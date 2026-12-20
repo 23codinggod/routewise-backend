@@ -44,20 +44,33 @@ function buildSearchConditions({ origin, destination, mode, minFare, maxFare }) 
   return { where: conditions.join(' AND '), values };
 }
 
-export async function searchApprovedRoutes({ page, limit, ...filters }) {
-  const { where, values } = buildSearchConditions(filters);
-
+async function getRoutePage({ where, values, orderBy, page, limit }) {
   const [count, results] = await Promise.all([
     pool.query(`SELECT count(*)::int AS total FROM ${ROUTE_TABLES} WHERE ${where}`, values),
     pool.query(
       `SELECT ${ROUTE_COLUMNS} FROM ${ROUTE_TABLES} WHERE ${where}
-       ORDER BY o.name, d.name, r.mode
+       ORDER BY ${orderBy}
        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, limit, (page - 1) * limit],
     ),
   ]);
 
   return { routes: results.rows, total: count.rows[0].total };
+}
+
+export async function searchApprovedRoutes({ page, limit, ...filters }) {
+  const { where, values } = buildSearchConditions(filters);
+  return getRoutePage({ where, values, orderBy: 'o.name, d.name, r.mode', page, limit });
+}
+
+export async function getRoutesForReview({ status, page, limit }) {
+  return getRoutePage({
+    where: '$1::route_status IS NULL OR r.status = $1',
+    values: [status],
+    orderBy: 'r.created_at DESC, r.id DESC',
+    page,
+    limit,
+  });
 }
 
 export async function getApprovedRoute(routeId) {
@@ -91,6 +104,42 @@ export async function createPendingRoute(userId, route) {
     );
     return getRoute(client, rows[0].id);
   });
+}
+
+// Returns undefined when there is no route with this id.
+export async function updateRoute(adminId, routeId, changes) {
+  return withTransaction(async (client) => {
+    if (!(await getRoute(client, routeId))) return undefined;
+
+    const originId = changes.origin && (await findOrCreateArea(client, changes.origin));
+    const destinationId =
+      changes.destination && (await findOrCreateArea(client, changes.destination));
+
+    // COALESCE keeps the current value of any field that was not sent.
+    await client.query(
+      `UPDATE routes SET
+         origin_area_id      = COALESCE($2, origin_area_id),
+         destination_area_id = COALESCE($3, destination_area_id),
+         mode                = COALESCE($4, mode),
+         fare_ghs            = COALESCE($5, fare_ghs),
+         travel_minutes      = COALESCE($6, travel_minutes),
+         peak_note           = COALESCE($7, peak_note),
+         status              = COALESCE($8, status),
+         reviewed_by         = CASE WHEN $8 IS NULL THEN reviewed_by ELSE $9 END,
+         reviewed_at         = CASE WHEN $8 IS NULL THEN reviewed_at ELSE now() END,
+         updated_at          = now()
+       WHERE id = $1`,
+      [routeId, originId, destinationId, changes.mode, changes.fareGhs, changes.travelMinutes,
+        changes.peakNote, changes.status, adminId],
+    );
+    return getRoute(client, routeId);
+  });
+}
+
+// Returns false when there is no route with this id.
+export async function deleteRoute(routeId) {
+  const { rowCount } = await pool.query('DELETE FROM routes WHERE id = $1', [routeId]);
+  return rowCount === 1;
 }
 
 // Every status, so contributors can see which entries are still waiting for review.

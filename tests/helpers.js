@@ -8,16 +8,19 @@ import { createToken } from '../src/tokens.js';
 // These ids match the order of the users inserted by resetDatabase.
 export const ama = { id: 1, token: createToken(1) };
 export const kofi = { id: 2, token: createToken(2) };
+export const admin = { id: 3, token: createToken(3) };
 
 // One query, because registering users through the API before every test is slow.
 export async function resetDatabase() {
   await pool.query(`
     TRUNCATE users, areas, guide_categories RESTART IDENTITY CASCADE;
     INSERT INTO areas (name) VALUES ('Madina'), ('Legon');
-    INSERT INTO users (email, password_hash) VALUES
-      ('ama@example.com', 'not used here'), ('kofi@example.com', 'not used here');
+    INSERT INTO users (email, password_hash, role) VALUES
+      ('ama@example.com', 'not used here', 'commuter'),
+      ('kofi@example.com', 'not used here', 'commuter'),
+      ('admin@example.com', 'not used here', 'admin');
     INSERT INTO profiles (user_id, full_name, home_area_id, work_area_id) VALUES
-      (1, 'Ama Mensah', 1, 2), (2, 'Kofi Owusu', 1, 2);
+      (1, 'Ama Mensah', 1, 2), (2, 'Kofi Owusu', 1, 2), (3, 'Abena Admin', NULL, NULL);
   `);
 }
 

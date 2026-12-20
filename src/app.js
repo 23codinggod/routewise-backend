@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { createGeneralLimiter } from './middleware/rateLimits.js';
+import { adminRouter } from './routes/admin.js';
 import { areasRouter } from './routes/areas.js';
 import { createAuthRouter } from './routes/auth.js';
 import { guideRouter } from './routes/guide.js';
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api/routes', transitRoutesRouter);
   app.use('/api/reports', reportsRouter);
   app.use('/api/guide', guideRouter);
+  app.use('/api/admin', adminRouter);
 
   app.use(notFound);
   app.use(errorHandler);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { areaName, optionalFilter } from './common.js';
+import { areaName, optionalFilter, pageFields } from './common.js';
 
 const MAX_FARE = 9999.99;
 
@@ -21,8 +21,7 @@ export const routeSearchSchema = z
     mode: optionalFilter(mode),
     minFare: optionalFilter(fare),
     maxFare: optionalFilter(fare),
-    page: z.coerce.number().int().min(1).max(10_000).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
+    ...pageFields,
   })
   .refine(
     ({ minFare, maxFare }) => minFare === undefined || maxFare === undefined || minFare <= maxFare,
@@ -48,3 +47,19 @@ export const routeInputSchema = z.object({
     .min(1, { error: 'Describe the delays at peak hours.' })
     .max(500, { error: 'Peak-hour notes can be at most 500 characters.' }),
 });
+
+export const routeReviewSearchSchema = z.object({
+  status: optionalFilter(
+    z.enum(['pending', 'approved', 'rejected'], { error: 'Choose pending, approved or rejected.' }),
+  ),
+  ...pageFields,
+});
+
+export const routeUpdateSchema = routeInputSchema
+  .partial()
+  .extend({
+    status: z.enum(['approved', 'rejected'], { error: 'Choose approved or rejected.' }).optional(),
+  })
+  .refine((changes) => Object.keys(changes).length > 0, {
+    error: 'Send at least one field to change.',
+  });

@@ -3,7 +3,6 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
-import { requireAdmin } from '../src/middleware/auth.js';
 
 const ama = {
   email: 'ama@example.com',
@@ -164,21 +163,5 @@ describe('GET /api/me', () => {
       "SELECT last_active_at > now() - interval '1 minute' AS recent FROM users",
     );
     expect(rows[0].recent).toBe(true);
-  });
-});
-
-describe('requireAdmin', () => {
-  it('lets an admin through', () => {
-    let passed = false;
-    requireAdmin({ user: { role: 'admin' } }, {}, () => {
-      passed = true;
-    });
-    expect(passed).toBe(true);
-  });
-
-  it('stops a commuter with a 403', () => {
-    expect(() => requireAdmin({ user: { role: 'commuter' } }, {}, () => {})).toThrow(
-      expect.objectContaining({ status: 403 }),
-    );
   });
 });

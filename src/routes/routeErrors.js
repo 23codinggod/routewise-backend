@@ -8,5 +8,8 @@ export function explainRouteError(error) {
       destination: ['The destination must be different from the origin.'],
     });
   }
+  if (error.constraint === 'routes_one_approved_key') {
+    return new HttpError(409, 'There is already an approved entry for this journey and mode.');
+  }
   return error;
 }

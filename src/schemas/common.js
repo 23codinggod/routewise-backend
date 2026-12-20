@@ -21,6 +21,11 @@ export function optionalFilter(schema) {
   return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 }
 
+export const pageFields = {
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+};
+
 const MAX_POSTGRES_INTEGER = 2_147_483_647;
 
 export const id = z.coerce.number().int().min(1).max(MAX_POSTGRES_INTEGER);
