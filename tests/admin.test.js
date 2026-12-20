@@ -24,6 +24,7 @@ const ADMIN_ENDPOINTS = [
   ['post', '/api/admin/guide/entries'],
   ['patch', '/api/admin/guide/entries/1'],
   ['delete', '/api/admin/guide/entries/1'],
+  ['get', '/api/admin/stats'],
 ];
 
 let app;
@@ -347,5 +348,55 @@ describe('guide entries', () => {
   it('returns 404 for an entry that does not exist', async () => {
     expect((await updateEntry(9999, { title: 'Anything' })).status).toBe(404);
     expect((await asAdmin('delete', '/guide/entries/9999')).status).toBe(404);
+  });
+});
+
+describe('GET /api/admin/stats', () => {
+  async function getStats() {
+    const res = await asAdmin('get', '/stats');
+    expect(res.status).toBe(200);
+    return res.body;
+  }
+
+  it('counts approved and pending routes, and every delay update', async () => {
+    const routeId = await addRoute();
+    await addRoute({ mode: 'bus' });
+    await addRoute({ status: 'pending' });
+    await addRoute({ status: 'rejected' });
+    await addReport(routeId);
+    const flaggedId = await addReport(routeId);
+    await asAdmin('put', `/reports/${flaggedId}/flag`).send({ reason: 'Road was clear' });
+
+    expect(await getStats()).toMatchObject({ totalRoutes: 2, pendingRoutes: 1, delayUpdates: 2 });
+  });
+
+  it('counts commuters seen in the last 30 days, but not admins', async () => {
+    expect((await getStats()).activeCommuters).toBe(2);
+    await pool.query("UPDATE users SET last_active_at = now() - interval '31 days' WHERE id = $1", [
+      kofi.id,
+    ]);
+    expect((await getStats()).activeCommuters).toBe(1);
+  });
+
+  it('groups reports by hour in Accra, leaving out flagged ones', async () => {
+    const routeId = await addRoute();
+    await pool.query(
+      `INSERT INTO delay_reports (route_id, type, delay_minutes, created_at) VALUES
+         ($1, 'traffic', 20, '2026-12-01T17:05:00Z'),
+         ($1, 'traffic', 41, '2026-12-02T17:55:00Z'),
+         ($1, 'queue', 10, '2026-12-02T06:30:00Z'),
+         ($1, 'delay', 240, '2026-12-02T17:10:00Z')`,
+      [routeId],
+    );
+    await pool.query(
+      `INSERT INTO report_flags (report_id, reason)
+       SELECT id, 'Wrong route' FROM delay_reports WHERE delay_minutes = 240`,
+    );
+
+    const { reportsByHour } = await getStats();
+    expect(reportsByHour.map((row) => row.hour)).toEqual([...Array(24).keys()]);
+    expect(reportsByHour[6]).toEqual({ hour: 6, reports: 1, averageDelayMinutes: 10 });
+    expect(reportsByHour[17]).toEqual({ hour: 17, reports: 2, averageDelayMinutes: 31 });
+    expect(reportsByHour[12]).toEqual({ hour: 12, reports: 0, averageDelayMinutes: null });
   });
 });

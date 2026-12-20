@@ -10,6 +10,7 @@ import {
   updateGuideEntry,
 } from '../queries/guide.js';
 import { flagReport, getReportsForReview, unflagReport } from '../queries/reports.js';
+import { getStats } from '../queries/stats.js';
 import { deleteRoute, getRoutesForReview, updateRoute } from '../queries/transitRoutes.js';
 import { idParams } from '../schemas/common.js';
 import { guideEntrySchema, guideEntryUpdateSchema } from '../schemas/guide.js';
@@ -121,4 +122,8 @@ adminRouter.delete('/guide/entries/:id', validate({ params: idParams }), async (
   const deleted = await deleteGuideEntry(req.valid.params.id);
   if (!deleted) throw new HttpError(404, 'We could not find that guide entry.');
   res.status(204).end();
+});
+
+adminRouter.get('/stats', async (req, res) => {
+  res.json(await getStats());
 });
