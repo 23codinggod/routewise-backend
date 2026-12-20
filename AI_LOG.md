@@ -47,3 +47,17 @@ A running record of what AI tools did in this repository.
 
 **What the student decided**
 - Chose the scope of the session, and reviewed and approved the plan, including the first-name rule and how each statistic is counted.
+
+## Session 4: demo delay reports (December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**What Claude did**
+- Replaced the demo delay reports with ten that are 5 to 150 minutes old when the seed runs, with some of each type.
+- Documented in the README that these reports are invented, and what each run of the seed replaces.
+
+**How it works**
+- Each demo report has a `minutesAgo` value. The seed subtracts it from the database's own clock, so the reports are always recent just after it runs. After about 3 hours they count as old, so the seed has to run again before a demonstration.
+
+**What the student decided**
+- Asked for the recent demo reports, and for approval before the seed runs on the main database.
