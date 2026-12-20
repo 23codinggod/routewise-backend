@@ -1,4 +1,5 @@
-import { pool } from '../db.js';
+import { pool, withTransaction } from '../db.js';
+import { findOrCreateArea } from './areas.js';
 
 // Postgres returns NUMERIC as text to protect precision; float8 gives the client plain numbers.
 export const ROUTE_COLUMNS = `
@@ -64,6 +65,31 @@ export async function getApprovedRoute(routeId) {
     [routeId],
   );
   return rows[0];
+}
+
+async function getRoute(db, routeId) {
+  const { rows } = await db.query(
+    `SELECT ${ROUTE_COLUMNS} FROM ${ROUTE_TABLES} WHERE r.id = $1`,
+    [routeId],
+  );
+  return rows[0];
+}
+
+// In a transaction, so a refused entry does not leave its place names behind.
+export async function createPendingRoute(userId, route) {
+  return withTransaction(async (client) => {
+    const originId = await findOrCreateArea(client, route.origin);
+    const destinationId = await findOrCreateArea(client, route.destination);
+    const { rows } = await client.query(
+      `INSERT INTO routes (origin_area_id, destination_area_id, mode, fare_ghs, travel_minutes,
+                           peak_note, contributed_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id`,
+      [originId, destinationId, route.mode, route.fareGhs, route.travelMinutes, route.peakNote,
+        userId],
+    );
+    return getRoute(client, rows[0].id);
+  });
 }
 
 // Every status, so contributors can see which entries are still waiting for review.

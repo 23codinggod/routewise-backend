@@ -1,61 +1,28 @@
-import jwt from 'jsonwebtoken';
-import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
-import { createToken } from '../src/tokens.js';
+import { addRoute, ama, describeLoginRequired, kofi, requestAs, resetDatabase } from './helpers.js';
 
 let app;
-const ama = { id: 1, token: createToken(1) };
-const kofi = { id: 2, token: createToken(2) };
 
 function as(user, method, path) {
-  return request(app)[method](path).set('Authorization', `Bearer ${user.token}`);
-}
-
-async function addRoute({ mode = 'trotro', status = 'approved', contributedBy = null }) {
-  const { rows } = await pool.query(
-    `INSERT INTO routes (origin_area_id, destination_area_id, mode, fare_ghs, travel_minutes,
-                         peak_note, status, contributed_by)
-     SELECT o.id, d.id, $1, 6, 15, 'Busy before lectures', $2, $3
-     FROM areas o, areas d WHERE o.name = 'Madina' AND d.name = 'Legon'
-     RETURNING id`,
-    [mode, status, contributedBy],
-  );
-  return rows[0].id;
+  return requestAs(app, user, method, path);
 }
 
 beforeEach(async () => {
   app = createApp();
-  // One query, because registering two users through the API before every test is slow.
-  await pool.query(`
-    TRUNCATE users, areas RESTART IDENTITY CASCADE;
-    INSERT INTO areas (name) VALUES ('Madina'), ('Legon');
-    INSERT INTO users (email, password_hash) VALUES
-      ('ama@example.com', 'not used here'), ('kofi@example.com', 'not used here');
-    INSERT INTO profiles (user_id, full_name, home_area_id, work_area_id) VALUES
-      (1, 'Ama Mensah', 1, 2), (2, 'Kofi Owusu', 1, 2);
-  `);
+  await resetDatabase();
 });
 
 afterAll(() => pool.end());
 
-describe.each([
+describeLoginRequired([
   ['patch', '/api/me'],
   ['get', '/api/me/saved-routes'],
   ['put', '/api/me/saved-routes/1'],
   ['delete', '/api/me/saved-routes/1'],
   ['get', '/api/me/routes'],
-])('%s %s without a valid login', (method, path) => {
-  it('refuses a request with no token', async () => {
-    expect((await request(app)[method](path)).status).toBe(401);
-  });
-
-  it('refuses a token signed with another secret', async () => {
-    const forged = jwt.sign({}, 'some-other-secret', { subject: String(ama.id) });
-    expect((await as({ token: forged }, method, path)).status).toBe(401);
-  });
-});
+]);
 
 describe('PATCH /api/me', () => {
   function updateProfile(changes) {
@@ -148,7 +115,7 @@ describe('saved routes', () => {
   });
 
   it('keeps one entry when a route is saved twice', async () => {
-    const routeId = await addRoute({});
+    const routeId = await addRoute();
     await save(ama, routeId);
     expect((await save(ama, routeId)).status).toBe(204);
     expect(await getSavedIds(ama)).toEqual([routeId]);
@@ -166,7 +133,7 @@ describe('saved routes', () => {
   });
 
   it('removes a route, and removing it again is harmless', async () => {
-    const routeId = await addRoute({});
+    const routeId = await addRoute();
     await save(ama, routeId);
     expect((await unsave(ama, routeId)).status).toBe(204);
     expect((await unsave(ama, routeId)).status).toBe(204);
@@ -174,7 +141,7 @@ describe('saved routes', () => {
   });
 
   it('keeps every list private to its owner', async () => {
-    const routeId = await addRoute({});
+    const routeId = await addRoute();
     await save(ama, routeId);
     expect(await getSavedIds(kofi)).toEqual([]);
 
@@ -183,7 +150,7 @@ describe('saved routes', () => {
   });
 
   it('hides a saved route that is no longer approved', async () => {
-    const routeId = await addRoute({});
+    const routeId = await addRoute();
     await save(ama, routeId);
     await pool.query("UPDATE routes SET status = 'rejected' WHERE id = $1", [routeId]);
     expect(await getSavedIds(ama)).toEqual([]);

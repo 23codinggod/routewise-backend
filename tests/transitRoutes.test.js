@@ -1,7 +1,8 @@
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
+import { ama, describeLoginRequired, requestAs, resetDatabase } from './helpers.js';
 
 const app = createApp();
 let pendingRouteId;
@@ -114,5 +115,79 @@ describe('GET /api/areas', () => {
   it('leaves out a place known only from a pending route', async () => {
     const res = await request(app).get('/api/areas');
     expect(res.body.areas.map((area) => area.name)).toEqual(['Circle', 'Legon', 'Madina', 'Pokuase']);
+  });
+});
+
+describeLoginRequired([['post', '/api/routes']]);
+
+describe('POST /api/routes', () => {
+  const newRoute = {
+    origin: 'Madina',
+    destination: 'Ashaiman',
+    mode: 'trotro',
+    fareGhs: 9.5,
+    travelMinutes: 55,
+    peakNote: 'Slow at Atomic Junction after 5pm',
+  };
+
+  beforeEach(resetDatabase);
+
+  function contribute(changes = {}) {
+    return requestAs(app, ama, 'post', '/api/routes').send({ ...newRoute, ...changes });
+  }
+
+  it('returns the new entry, waiting for review', async () => {
+    const res = await contribute();
+    expect(res.status).toBe(201);
+    expect(res.body.route).toMatchObject({
+      ...newRoute,
+      origin: { name: 'Madina' },
+      destination: { name: 'Ashaiman' },
+      status: 'pending',
+    });
+  });
+
+  it('stays pending when the sender asks for approval', async () => {
+    const res = await contribute({ status: 'approved' });
+    expect(res.body.route.status).toBe('pending');
+  });
+
+  it('shows the entry to its contributor but not to the public', async () => {
+    const { body } = await contribute();
+    expect((await search({})).total).toBe(0);
+    expect((await request(app).get(`/api/routes/${body.route.id}`)).status).toBe(404);
+
+    const own = await requestAs(app, ama, 'get', '/api/me/routes');
+    expect(own.body.routes).toEqual([body.route]);
+  });
+
+  it('reuses places that already exist', async () => {
+    const res = await contribute({ origin: ' madina ', destination: 'LEGON' });
+    expect(res.body.route).toMatchObject({ origin: { id: 1 }, destination: { id: 2 } });
+  });
+
+  it('refuses the same place twice, and does not keep the place', async () => {
+    const res = await contribute({ origin: 'Nungua', destination: 'nungua' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields).toHaveProperty('destination');
+    const { rows } = await pool.query("SELECT 1 FROM areas WHERE name ILIKE 'nungua'");
+    expect(rows).toEqual([]);
+  });
+
+  it.each([
+    ['a fare of zero', { fareGhs: 0 }, 'fareGhs'],
+    ['a fare sent as null', { fareGhs: null }, 'fareGhs'],
+    ['a travel time over 300 minutes', { travelMinutes: 301 }, 'travelMinutes'],
+    ['an unknown mode', { mode: 'okada' }, 'mode'],
+    ['a blank peak-hour note', { peakNote: '  ' }, 'peakNote'],
+  ])('refuses %s', async (_, changes, field) => {
+    const res = await contribute(changes);
+    expect(res.status).toBe(400);
+    expect(Object.keys(res.body.error.fields)).toEqual([field]);
+  });
+
+  it('names every missing field', async () => {
+    const res = await requestAs(app, ama, 'post', '/api/routes').send({});
+    expect(Object.keys(res.body.error.fields).sort()).toEqual(Object.keys(newRoute).sort());
   });
 });
