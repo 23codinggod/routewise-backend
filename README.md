@@ -9,7 +9,7 @@ This repository holds the REST API, built with Node.js, Express and PostgreSQL. 
 ## Deployment links
 
 - Backend (Render): https://routewise-backend-esdi.onrender.com (check: [/api/health](https://routewise-backend-esdi.onrender.com/api/health))
-- Frontend (GitHub Pages): not deployed yet
+- Frontend (GitHub Pages): https://23codinggod.github.io/routewise-frontend/
 
 Render's free tier sleeps after 15 minutes without visitors, so the first request can take about a minute.
 
@@ -20,7 +20,7 @@ Render's free tier sleeps after 15 minutes without visitors, so the first reques
 
 ## Feature checklist
 
-Ticked items work in the API. The pages that use them are still to be built.
+Ticked items work in the API. The [frontend README](https://github.com/23codinggod/routewise-frontend#feature-checklist) shows which ones have a page on the website.
 
 **1. Commuter accounts and saved routes**
 - [x] User registration and login
