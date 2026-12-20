@@ -1,5 +1,6 @@
 import { pool, withTransaction } from '../db.js';
 import { findOrCreateArea } from './areas.js';
+import { containsPattern } from './searchPattern.js';
 
 // Postgres returns NUMERIC as text to protect precision; float8 gives the client plain numbers.
 export const JOURNEY_COLUMNS = `
@@ -24,11 +25,6 @@ export const ROUTE_TABLES = `
   JOIN areas o ON o.id = r.origin_area_id
   JOIN areas d ON d.id = r.destination_area_id
 `;
-
-function containsPattern(text) {
-  // % and _ are wildcards in ILIKE, so a search for them has to be escaped.
-  return `%${text.replace(/[\\%_]/g, '\\$&')}%`;
-}
 
 function buildSearchConditions({ origin, destination, mode, minFare, maxFare }) {
   const conditions = ["r.status = 'approved'"];

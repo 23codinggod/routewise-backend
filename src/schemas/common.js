@@ -27,3 +27,4 @@ export const id = z.coerce.number().int().min(1).max(MAX_POSTGRES_INTEGER);
 
 export const idParams = z.object({ id });
 export const routeIdParams = z.object({ routeId: id });
+export const entryIdParams = z.object({ entryId: id });

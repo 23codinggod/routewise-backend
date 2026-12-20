@@ -1,7 +1,15 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db.js';
-import { addRoute, ama, describeLoginRequired, kofi, requestAs, resetDatabase } from './helpers.js';
+import {
+  addGuide,
+  addRoute,
+  ama,
+  describeLoginRequired,
+  kofi,
+  requestAs,
+  resetDatabase,
+} from './helpers.js';
 
 let app;
 
@@ -22,6 +30,9 @@ describeLoginRequired([
   ['put', '/api/me/saved-routes/1'],
   ['delete', '/api/me/saved-routes/1'],
   ['get', '/api/me/routes'],
+  ['get', '/api/me/bookmarks'],
+  ['put', '/api/me/bookmarks/1'],
+  ['delete', '/api/me/bookmarks/1'],
 ]);
 
 describe('PATCH /api/me', () => {
@@ -172,5 +183,57 @@ describe('GET /api/me/routes', () => {
     await addRoute({ mode: 'bus' });
     const res = await as(ama, 'get', '/api/me/routes');
     expect(res.body).toEqual({ routes: [] });
+  });
+});
+
+describe('guide bookmarks', () => {
+  beforeEach(addGuide);
+
+  function bookmark(user, entryId) {
+    return as(user, 'put', `/api/me/bookmarks/${entryId}`);
+  }
+
+  function removeBookmark(user, entryId) {
+    return as(user, 'delete', `/api/me/bookmarks/${entryId}`);
+  }
+
+  async function getBookmarkedIds(user) {
+    const res = await as(user, 'get', '/api/me/bookmarks');
+    return res.body.entries.map((entry) => entry.id);
+  }
+
+  it('lists full entries, last bookmarked first', async () => {
+    expect((await bookmark(ama, 2)).status).toBe(204);
+    expect((await bookmark(ama, 1)).status).toBe(204);
+    const res = await as(ama, 'get', '/api/me/bookmarks');
+    expect(res.status).toBe(200);
+    expect(res.body.entries.map((entry) => entry.id)).toEqual([1, 2]);
+    expect(res.body.entries[0]).toMatchObject({
+      title: 'Carry small notes',
+      category: { slug: 'fares-and-change' },
+    });
+  });
+
+  it('can be added and removed twice without harm', async () => {
+    await bookmark(ama, 1);
+    expect((await bookmark(ama, 1)).status).toBe(204);
+    expect(await getBookmarkedIds(ama)).toEqual([1]);
+
+    expect((await removeBookmark(ama, 1)).status).toBe(204);
+    expect((await removeBookmark(ama, 1)).status).toBe(204);
+    expect(await getBookmarkedIds(ama)).toEqual([]);
+  });
+
+  it('refuses an entry that does not exist and an id that is not a number', async () => {
+    expect((await bookmark(ama, 9999)).status).toBe(404);
+    expect((await bookmark(ama, 'fares')).status).toBe(400);
+    expect((await removeBookmark(ama, 'fares')).status).toBe(400);
+  });
+
+  it('keeps every list private to its owner', async () => {
+    await bookmark(ama, 1);
+    expect(await getBookmarkedIds(kofi)).toEqual([]);
+    await removeBookmark(kofi, 1);
+    expect(await getBookmarkedIds(ama)).toEqual([1]);
   });
 });

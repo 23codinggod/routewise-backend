@@ -6,6 +6,7 @@ import { errorHandler, notFound } from './middleware/errors.js';
 import { createGeneralLimiter } from './middleware/rateLimits.js';
 import { areasRouter } from './routes/areas.js';
 import { createAuthRouter } from './routes/auth.js';
+import { guideRouter } from './routes/guide.js';
 import { meRouter } from './routes/me.js';
 import { reportsRouter } from './routes/reports.js';
 import { transitRoutesRouter } from './routes/transitRoutes.js';
@@ -37,6 +38,7 @@ export function createApp() {
   app.use('/api/areas', areasRouter);
   app.use('/api/routes', transitRoutesRouter);
   app.use('/api/reports', reportsRouter);
+  app.use('/api/guide', guideRouter);
 
   app.use(notFound);
   app.use(errorHandler);

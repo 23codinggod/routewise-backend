@@ -12,7 +12,7 @@ export const kofi = { id: 2, token: createToken(2) };
 // One query, because registering users through the API before every test is slow.
 export async function resetDatabase() {
   await pool.query(`
-    TRUNCATE users, areas RESTART IDENTITY CASCADE;
+    TRUNCATE users, areas, guide_categories RESTART IDENTITY CASCADE;
     INSERT INTO areas (name) VALUES ('Madina'), ('Legon');
     INSERT INTO users (email, password_hash) VALUES
       ('ama@example.com', 'not used here'), ('kofi@example.com', 'not used here');
@@ -41,6 +41,18 @@ export async function addReport(routeId, { type = 'traffic', delayMinutes = 10, 
     [routeId, ama.id, type, delayMinutes, minutesAgo],
   );
   return rows[0].id;
+}
+
+// Out of order on purpose: the API has to sort the categories by sort_order.
+export async function addGuide() {
+  await pool.query(`
+    INSERT INTO guide_categories (slug, name, sort_order) VALUES
+      ('fares-and-change', 'Fares and change', 2), ('boarding-safety', 'Boarding safety', 1);
+    INSERT INTO guide_entries (category_id, title, body) VALUES
+      (1, 'Carry small notes', 'A large note is hard to change in the morning.'),
+      (2, 'Wait for a full stop', 'Do not jump on while the trotro is rolling.'),
+      (1, 'Ask for your change early', 'Remind the mate well before your stop.');
+  `);
 }
 
 export function requestAs(app, user, method, path) {
