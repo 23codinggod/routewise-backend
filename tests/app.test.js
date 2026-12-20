@@ -32,4 +32,22 @@ describe('app', () => {
       expect(res.headers['access-control-allow-origin']).toBeUndefined();
     },
   );
+
+  describe('rate limiting behind Render', () => {
+    async function getRequestsLeft(forwardedFor) {
+      const res = await request(app).get('/api/nowhere').set('X-Forwarded-For', forwardedFor);
+      return Number(res.headers.ratelimit.match(/r=(\d+)/)[1]);
+    }
+
+    it('counts each visitor separately, whichever proxies they come through', async () => {
+      expect(await getRequestsLeft('198.51.100.1, 172.70.0.1, 10.0.0.1')).toBe(299);
+      expect(await getRequestsLeft('198.51.100.2, 172.70.0.1, 10.0.0.1')).toBe(299);
+      expect(await getRequestsLeft('198.51.100.1, 172.70.0.9, 10.0.0.9')).toBe(298);
+    });
+
+    it('is not fooled by a visitor who sends a fake address', async () => {
+      expect(await getRequestsLeft('198.51.100.3, 172.70.0.1, 10.0.0.1')).toBe(299);
+      expect(await getRequestsLeft('1.2.3.4, 198.51.100.3, 172.70.0.1, 10.0.0.1')).toBe(298);
+    });
+  });
 });

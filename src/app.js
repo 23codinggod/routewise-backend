@@ -11,11 +11,14 @@ import { transitRoutesRouter } from './routes/transitRoutes.js';
 
 const LOCALHOST_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
+// Cloudflare plus Render's own proxies, checked against the live service.
+const PROXIES_IN_FRONT = 3;
+
 export function createApp() {
   const app = express();
 
-  // Render's proxy sits in front of the app; without this every visitor shares one IP.
-  app.set('trust proxy', 1);
+  // Too low and visitors share a rate limit; too high and they can fake their address.
+  app.set('trust proxy', PROXIES_IN_FRONT);
 
   app.use(helmet());
   app.use(cors({ origin: [config.frontendOrigin, LOCALHOST_ORIGIN] }));
