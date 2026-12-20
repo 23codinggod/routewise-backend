@@ -22,3 +22,15 @@ A running record of what AI tools did in this repository.
 **Still to be checked by the student**
 - The estimated and press-reported fares, against what commuters pay.
 - The travel times, peak-hour notes and map coordinates.
+
+## Session 2: profile editing and saved routes (December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**What Claude did**
+- Planned and wrote `PATCH /api/me`, the three saved route endpoints and `GET /api/me/routes`, with tests for each, including requests without a valid login.
+- Moved the name rule into `schemas/common.js` so registration and profile editing share it.
+- Cleanup pass: made the new tests set up their users with one query, which cut the full test run from about 165 to 71 seconds.
+
+**What the student decided**
+- Chose the scope of the session, and reviewed and approved the plan before any code was written.

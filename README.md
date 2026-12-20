@@ -24,9 +24,9 @@ Ticked items work in the API. Items still to be built are left unticked.
 
 **1. Commuter accounts and saved routes**
 - [x] User registration and login
-- [ ] Profile with a home/work or campus area (stored at registration and returned by the API; profile page to come)
-- [ ] Save favourite routes
-- [ ] Edit profile details
+- [x] Profile with a home/work or campus area (API done; profile page to come)
+- [x] Save favourite routes
+- [x] Edit profile details
 
 **2. Route and fare directory**
 - [x] Browse route entries
@@ -83,6 +83,11 @@ The API runs at `http://localhost:3000`. Check it at `http://localhost:3000/api/
 | POST `/api/auth/register` | Anyone | Creates a commuter account and returns a token |
 | POST `/api/auth/login` | Anyone | Returns a token |
 | GET `/api/me` | Logged in | Returns the current user and profile |
+| PATCH `/api/me` | Logged in | Changes `fullName`, `homeArea` or `workArea`. Send `null` to clear an area |
+| GET `/api/me/saved-routes` | Logged in | Lists saved routes, last saved first |
+| PUT `/api/me/saved-routes/:routeId` | Logged in | Saves an approved route |
+| DELETE `/api/me/saved-routes/:routeId` | Logged in | Removes a saved route |
+| GET `/api/me/routes` | Logged in | Lists the user's own contributed routes, including pending ones |
 | GET `/api/areas` | Anyone | Lists places, with map coordinates where known |
 | GET `/api/routes` | Anyone | Lists approved routes. Filters: `origin`, `destination`, `mode`, `minFare`, `maxFare`, `page`, `limit` |
 | GET `/api/routes/:id` | Anyone | Returns one approved route |
@@ -108,6 +113,7 @@ Travel times, peak-hour notes, map coordinates and the sample delay reports are 
 |---|---|---|
 | Claude Code (Claude Opus 5.5) | Planned the database schema, API and deployment | Reviewed and approved the plan. Changed the Node version setting from a fixed version in `render.yaml` to `engines` in `package.json` |
 | Claude Code (Claude Opus 5.5) | Wrote the backend skeleton, migration, seed data and tests | _Student to fill in_ |
+| Claude Code (Claude Opus 5.5) | Wrote profile editing, saved routes, the contributor's own route list and their tests | _Student to fill in_ |
 
 The session-by-session record is in [AI_LOG.md](AI_LOG.md).
 
