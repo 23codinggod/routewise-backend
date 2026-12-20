@@ -1,7 +1,7 @@
 import { pool } from '../db.js';
 
 // Postgres returns NUMERIC as text to protect precision; float8 gives the client plain numbers.
-const ROUTE_COLUMNS = `
+export const ROUTE_COLUMNS = `
   r.id, r.mode, r.status,
   r.fare_ghs::float8 AS "fareGhs",
   r.travel_minutes AS "travelMinutes",
@@ -13,7 +13,7 @@ const ROUTE_COLUMNS = `
     'latitude', d.latitude::float8, 'longitude', d.longitude::float8) AS destination
 `;
 
-const ROUTE_TABLES = `
+export const ROUTE_TABLES = `
   routes r
   JOIN areas o ON o.id = r.origin_area_id
   JOIN areas d ON d.id = r.destination_area_id

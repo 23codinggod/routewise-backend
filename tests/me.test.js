@@ -19,6 +19,18 @@ function as(user, method, path) {
   return request(app)[method](path).set('Authorization', `Bearer ${user.token}`);
 }
 
+async function addRoute({ mode = 'trotro', status = 'approved', contributedBy = null }) {
+  const { rows } = await pool.query(
+    `INSERT INTO routes (origin_area_id, destination_area_id, mode, fare_ghs, travel_minutes,
+                         peak_note, status, contributed_by)
+     SELECT o.id, d.id, $1, 6, 15, 'Busy before lectures', $2, $3
+     FROM areas o, areas d WHERE o.name = 'Madina' AND d.name = 'Legon'
+     RETURNING id`,
+    [mode, status, contributedBy],
+  );
+  return rows[0].id;
+}
+
 beforeEach(async () => {
   app = createApp();
   await pool.query('TRUNCATE users, areas RESTART IDENTITY CASCADE');
@@ -30,6 +42,9 @@ afterAll(() => pool.end());
 
 describe.each([
   ['patch', '/api/me'],
+  ['get', '/api/me/saved-routes'],
+  ['put', '/api/me/saved-routes/1'],
+  ['delete', '/api/me/saved-routes/1'],
 ])('%s %s without a valid login', (method, path) => {
   it('refuses a request with no token', async () => {
     expect((await request(app)[method](path)).status).toBe(401);
@@ -92,5 +107,84 @@ describe('PATCH /api/me', () => {
     await updateProfile({ fullName: 'Ama Serwaa', homeArea: null });
     const res = await as(kofi, 'get', '/api/me');
     expect(res.body.user).toMatchObject({ fullName: 'Kofi Owusu', homeArea: 'Madina' });
+  });
+});
+
+describe('saved routes', () => {
+  function save(user, routeId) {
+    return as(user, 'put', `/api/me/saved-routes/${routeId}`);
+  }
+
+  function unsave(user, routeId) {
+    return as(user, 'delete', `/api/me/saved-routes/${routeId}`);
+  }
+
+  async function getSavedIds(user) {
+    const res = await as(user, 'get', '/api/me/saved-routes');
+    return res.body.routes.map((route) => route.id);
+  }
+
+  it('starts empty', async () => {
+    const res = await as(ama, 'get', '/api/me/saved-routes');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ routes: [] });
+  });
+
+  it('lists full route details, last saved first', async () => {
+    const trotro = await addRoute({ mode: 'trotro' });
+    const taxi = await addRoute({ mode: 'shared_taxi' });
+    expect((await save(ama, trotro)).status).toBe(204);
+    expect((await save(ama, taxi)).status).toBe(204);
+
+    const res = await as(ama, 'get', '/api/me/saved-routes');
+    expect(res.body.routes.map((route) => route.id)).toEqual([taxi, trotro]);
+    expect(res.body.routes[0]).toMatchObject({
+      origin: { name: 'Madina' },
+      destination: { name: 'Legon' },
+      mode: 'shared_taxi',
+      fareGhs: 6,
+    });
+  });
+
+  it('keeps one entry when a route is saved twice', async () => {
+    const routeId = await addRoute({});
+    await save(ama, routeId);
+    expect((await save(ama, routeId)).status).toBe(204);
+    expect(await getSavedIds(ama)).toEqual([routeId]);
+  });
+
+  it('refuses a pending route and one that does not exist', async () => {
+    const pendingId = await addRoute({ status: 'pending' });
+    expect((await save(ama, pendingId)).status).toBe(404);
+    expect((await save(ama, 9999)).status).toBe(404);
+  });
+
+  it('refuses an id that is not a number', async () => {
+    expect((await save(ama, 'circle')).status).toBe(400);
+    expect((await unsave(ama, 'circle')).status).toBe(400);
+  });
+
+  it('removes a route, and removing it again is harmless', async () => {
+    const routeId = await addRoute({});
+    await save(ama, routeId);
+    expect((await unsave(ama, routeId)).status).toBe(204);
+    expect((await unsave(ama, routeId)).status).toBe(204);
+    expect(await getSavedIds(ama)).toEqual([]);
+  });
+
+  it('keeps every list private to its owner', async () => {
+    const routeId = await addRoute({});
+    await save(ama, routeId);
+    expect(await getSavedIds(kofi)).toEqual([]);
+
+    await unsave(kofi, routeId);
+    expect(await getSavedIds(ama)).toEqual([routeId]);
+  });
+
+  it('hides a saved route that is no longer approved', async () => {
+    const routeId = await addRoute({});
+    await save(ama, routeId);
+    await pool.query("UPDATE routes SET status = 'rejected' WHERE id = $1", [routeId]);
+    expect(await getSavedIds(ama)).toEqual([]);
   });
 });

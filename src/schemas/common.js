@@ -18,6 +18,7 @@ export const areaName = z
 
 const MAX_POSTGRES_INTEGER = 2_147_483_647;
 
-export const idParams = z.object({
-  id: z.coerce.number().int().min(1).max(MAX_POSTGRES_INTEGER),
-});
+const id = z.coerce.number().int().min(1).max(MAX_POSTGRES_INTEGER);
+
+export const idParams = z.object({ id });
+export const routeIdParams = z.object({ routeId: id });
