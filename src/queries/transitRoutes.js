@@ -2,16 +2,21 @@ import { pool, withTransaction } from '../db.js';
 import { findOrCreateArea } from './areas.js';
 
 // Postgres returns NUMERIC as text to protect precision; float8 gives the client plain numbers.
-export const ROUTE_COLUMNS = `
-  r.id, r.mode, r.status,
-  r.fare_ghs::float8 AS "fareGhs",
-  r.travel_minutes AS "travelMinutes",
-  r.peak_note AS "peakNote",
-  r.created_at AS "createdAt",
+export const JOURNEY_COLUMNS = `
+  r.mode,
   json_build_object('id', o.id, 'name', o.name,
     'latitude', o.latitude::float8, 'longitude', o.longitude::float8) AS origin,
   json_build_object('id', d.id, 'name', d.name,
     'latitude', d.latitude::float8, 'longitude', d.longitude::float8) AS destination
+`;
+
+export const ROUTE_COLUMNS = `
+  ${JOURNEY_COLUMNS},
+  r.id, r.status,
+  r.fare_ghs::float8 AS "fareGhs",
+  r.travel_minutes AS "travelMinutes",
+  r.peak_note AS "peakNote",
+  r.created_at AS "createdAt"
 `;
 
 export const ROUTE_TABLES = `

@@ -7,6 +7,7 @@ import { createGeneralLimiter } from './middleware/rateLimits.js';
 import { areasRouter } from './routes/areas.js';
 import { createAuthRouter } from './routes/auth.js';
 import { meRouter } from './routes/me.js';
+import { reportsRouter } from './routes/reports.js';
 import { transitRoutesRouter } from './routes/transitRoutes.js';
 
 const LOCALHOST_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -35,6 +36,7 @@ export function createApp() {
   app.use('/api/me', meRouter);
   app.use('/api/areas', areasRouter);
   app.use('/api/routes', transitRoutesRouter);
+  app.use('/api/reports', reportsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

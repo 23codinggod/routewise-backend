@@ -16,9 +16,14 @@ export const areaName = z
       .max(80, { error: 'Place names can be at most 80 characters.' }),
   );
 
+// An untouched search field arrives as "", which Number() would turn into 0.
+export function optionalFilter(schema) {
+  return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+}
+
 const MAX_POSTGRES_INTEGER = 2_147_483_647;
 
-const id = z.coerce.number().int().min(1).max(MAX_POSTGRES_INTEGER);
+export const id = z.coerce.number().int().min(1).max(MAX_POSTGRES_INTEGER);
 
 export const idParams = z.object({ id });
 export const routeIdParams = z.object({ routeId: id });

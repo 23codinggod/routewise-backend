@@ -1,12 +1,7 @@
 import { z } from 'zod';
-import { areaName } from './common.js';
+import { areaName, optionalFilter } from './common.js';
 
 const MAX_FARE = 9999.99;
-
-// An untouched search field arrives as "", which Number() would turn into a fare of 0.
-function optionalFilter(schema) {
-  return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
-}
 
 const fare = z.coerce
   .number({ error: 'Enter the fare as a number.' })

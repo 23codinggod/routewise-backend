@@ -33,6 +33,16 @@ export async function addRoute({ mode = 'trotro', status = 'approved', contribut
   return rows[0].id;
 }
 
+export async function addReport(routeId, { type = 'traffic', delayMinutes = 10, minutesAgo = 0 } = {}) {
+  const { rows } = await pool.query(
+    `INSERT INTO delay_reports (route_id, user_id, type, delay_minutes, created_at)
+     VALUES ($1, $2, $3, $4, now() - make_interval(mins => $5))
+     RETURNING id`,
+    [routeId, ama.id, type, delayMinutes, minutesAgo],
+  );
+  return rows[0].id;
+}
+
 export function requestAs(app, user, method, path) {
   return request(app)[method](path).set('Authorization', `Bearer ${user.token}`);
 }
